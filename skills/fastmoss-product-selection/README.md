@@ -97,7 +97,7 @@
 |---|---|
 | FastMoss 账号（已登录、非游客态） | 读取榜单与商品详情 |
 | 1688 账号 | 以图搜款、价格与 MOQ 核验 |
-| 浏览器接管通道（如 ego-browser） | 全部页面动作，固定同一空间同一 Page |
+| browser-skill（`bsk` CLI + 扩展） | 全部页面动作，全程一个 session，动作带 `--session <id>` |
 | Python + openpyxl | 生成与校验 XLSX |
 
 ## 已知限制
