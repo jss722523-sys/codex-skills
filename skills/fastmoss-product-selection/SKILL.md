@@ -61,16 +61,15 @@ description: 用 FastMoss 按指定市场与类目筛选 TikTok Shop 商品并�
 - **赠品筛查必须在详情核验之前。** 先杀掉赠品和占位链接，再花时间开详情页。
 - 受账号套餐条数限制（如榜单最靠前 500 条）时，以平台给到的最后一页为准并记录实际页数。
 
-**浏览器通道分两条，同一份 SKILL、同一套门槛，只有驱动不同：**
+**浏览器通道：browser-skill（bsk）扩展。** FastMoss 与 1688 必须在同一个已登录的浏览器窗口里完成，不要中途换浏览器或换 profile。
 
-- **内部实采：ego**（`--driver ego`，默认）。空间 `workbuddy`，FastMoss 与 1688 同一空间同一 Page。
-- **学员环境：bsk**（`--driver bsk`，browser-skill 扩展）。2026-12-07 已在 bsk CLI 0.6.0 + 扩展 0.6.0 上跑通榜单与详情，见 9.5 后的「驱动切换」。
-
-```bash
-py scripts/collect_candidates_ego.py --region <R> --category 时尚配件 --target 20 --out pool.json
-py scripts/collect_candidates_ego.py --region <R> --target 8 --out pool.json   # speed
-py scripts/collect_candidates_ego.py --region <R> --target 20 --include-hot --hot-pages 3 --out pool.json
+```powershell
+py scripts/collect_candidates_ego.py --driver bsk --region <R> --category 时尚配件 --target 20 --out pool.json
+py scripts/collect_candidates_ego.py --driver bsk --region <R> --target 8 --out pool.json   # speed
+py scripts/collect_candidates_ego.py --driver bsk --region <R> --target 20 --include-hot --hot-pages 3 --out pool.json
 ```
+
+运行前先 `bsk doctor`：daemon running、extension connected、protocol compatible 三项全绿，否则直接报阻塞，不要盲跑。
 
 输出为 `{scan_metadata, items}`。`scan_metadata` 记录目标品数、实际模式与原因、各榜实际页数、停止原因和统计窗口、`recommend_full`、热推榜是否因缺额显式补跑；不得只保留商品数组而丢掉这些口径。后续脚本同时兼容旧的数组格式。
 
@@ -252,14 +251,12 @@ python scripts/screen_listing_signals.py --self-test   # 13 条内置用例，�
 
 **必须用脚本批量核验**，不要逐品手工点：
 
-```bash
-# ego 版（当前通道）：读 pool.json 的 id，输出 details.json
-py scripts/detail_ego.py --pool <dir>/pool.json --out <dir>/details.json [--start 0 --limit 40]
+```powershell
+# 读 pool.json 的 id，批量取详情，输出 details.json
+py scripts/detail_ego.py --driver bsk --pool <dir>/pool.json --out <dir>/details.json [--start 0 --limit 40]
 ```
 
-```powershell
-& scripts/fastmoss_detail.ps1 -Session <session_id> -ProductIds @('<id1>','<id2>') -OutputPath <json>
-```
+底层是 `bsk_detail_collect.py`：`baseInfo` + `overview(d_type=7)` 一次批量取完，10 品一批。页面改版时先用 `--probe <目录>` 把当页 observe/HTML 落盘再改选择器。
 
 脚本把切周期、展开表格、读每日销量合成一次页面内 evaluate。依赖的页面结构（改版时重新核对）：周期单选 `input[type=radio][value='7']` 不可见，要点它的 `closest('label')` 才能触发 React 更新；表格开关是文本为“查看表格/查看图表”的 div，不是 button；每日销量在 `main table tbody tr` 首列匹配 `^\d{4}-\d{2}-\d{2}$`。
 
@@ -405,12 +402,12 @@ py scripts/classify_candidates.py details.json --out new_only.json --rank-mode n
 
 ### 8.2 执行
 
-1. 用 **ego-browser**（空间 `workbuddy`，与 FastMoss 同一空间同一 Page）打开以图搜款入口；不再用 bsk 插件通道。
+1. 在 FastMoss 同一个浏览器窗口里打开以图搜款入口（bsk 通道，不另开窗口、不换 profile）。
 
-   **入口必须用 `https://air.1688.com/kapp/1688-search/pc-image-search/?tab=imageSearch`。** 2026-11-02 实测：`s.1688.com/youyuan/index.htm?tab=imageSearch` 现在会先跳 `_____tmd_____/punish` 滑块页，直接打开就是验证码；同一个窗口打开 kapp 地址是干净上传页（`input[type=file]` 在顶层文档，可直接 `setInputFiles`）。
+   **入口必须用 `https://air.1688.com/kapp/1688-search/pc-image-search/?tab=imageSearch`。** 2026-11-02 实测：`s.1688.com/youyuan/index.htm?tab=imageSearch` 现在会先跳 `_____tmd_____/punish` 滑块页，直接打开就是验证码；同一个窗口打开 kapp 地址是干净上传页（页面顶层有 `input[type=file]`，用 `bsk upload` 传图即可）。
 
    ```bash
-   # 图搜：上传种子图并抓卡片（每品约 6–10 秒，实测 60 张卡片、无风控）
+   # 图搜：上传种子图、点「搜索图片」、抓卡片
    py scripts/imgsearch_ego.py <pid1> <img1> [<pid2> <img2> ...] --out 1688.ndjson
    py scripts/imgsearch_ego.py --pairs-file pairs.json --out 1688.ndjson
 
@@ -536,7 +533,7 @@ python scripts/validate_selection_workbook.py <xlsx>
 
 `selection.json` 至少包含 `market/category/data_date/capture_date/trend_window/rows`；`rows` 可直接来自 `classify_candidates.py` 的输出，但要保留全部入选状态。构建器会拒绝近似重复行，除非使用 `--allow-near-duplicates` 明确人工确认；只有 `detail_opened=true` 且证据含 A 的 offer 才能带匹配分数。
 
-**驱动切换（2026-12-07 实测通过，bsk CLI 0.6.0 + 扩展 0.6.0 / protocol 2.0）**：三个入口都支持 `--driver ego|bsk`，默认 `ego`（内部实采），`bsk` 走学员环境。
+**驱动说明（2026-12-07 实测通过，bsk CLI 0.6.0 + 扩展 0.6.0 / protocol 2.0）**：三个入口用 `--driver bsk` 运行（不传该参数时也走 bsk）。
 
 ```powershell
 py collect_candidates_ego.py --driver bsk --region UK --category 时尚配件 --target 20 --out pool.json
@@ -554,7 +551,7 @@ py imgsearch_ego.py --driver bsk --pairs-file pairs.json --out 1688.ndjson
 - **详情接口**：`/api/goods/v3/baseInfo?product_id=<id>`（评分 / 评论数 / 上架时间）+ `/api/goods/v3/overview?product_id=<id>&d_type=7`（7 天逐日 + 商品卡占比）；仅当 7 天销量 > 5000 时再补 `d_type=30`。10 个品一批，一次 sync 内并发取完，实测 10 品约 5 秒。
 - **动作必须每次 sync**：bsk 0.6 每次动作要新的 `cooperate sync` 上下文，observation 只能用一次；FastMoss 有轮播文案会让严格比对失效，数据类动作统一 `evaluate --unverified`（脚本自己校验前置条件），驱动已内置重试。
 - 首次在学员环境跑先加 `--probe <目录>` 把当页 observe/HTML 落盘，页面改版时按它修选择器/接口参数。
-- 前置：`bsk doctor` 必须全绿（daemon running + extension connected + protocol compatible）；无扩展连接时脚本直接报 `no-browser`，不要盲跑。
+- 前置：`bsk doctor` 必须全绿；无扩展连接时脚本直接报 `no-browser`，不要盲跑。daemon 崩溃后所有 session 失效，需重启 daemon 再 `session start`。
 
 按人发放（学员/客户）时加 `--watermark <接收人>`：接收人会写进标题行 A2、表尾一行使用限制、页眉页脚，以及文档属性（creator / lastModifiedBy / description / keywords），外流后可凭标识定位来源。不传该参数时输出与原来完全一致。
 
@@ -577,19 +574,17 @@ python scripts/build_selection_workbook.py selection.json --offers verified_1688
 
 | 脚本 | 用途 |
 |---|---|
-| `scripts/collect_candidates_ego.py` | **ego 版候选采集（当前通道）**：调 `ego_collect.mjs`，三榜一次跑完，输出结构与 bsk 版一致 |
-| `scripts/detail_ego.py` | **ego 版详情核验（当前通道）**：调 `ego_detail.mjs`，实测 2.4 秒/品 |
-| `scripts/ego_collect.mjs` / `scripts/ego_detail.mjs` | ego 页面动作模块，由上面两个 Python 包装器生成 runner 调用 |
-| `scripts/collect_candidates.py` | 旧通道（bsk）候选采集：销量榜 → 新品榜 →（缺额时 `--include-hot`）热推榜 → 按商品 ID 去重，保留各榜排名与统计窗口；`--target` 自动选 speed/full |
+| `scripts/collect_candidates_ego.py` | 候选采集统一入口（`--driver bsk`）：三榜一次跑完，输出 `{scan_metadata, items}` |
+| `scripts/detail_ego.py` | 详情核验统一入口（`--driver bsk`）：评分、评论、商品卡占比、近 7 天逐日 |
+| `scripts/collect_candidates.py` | bsk 候选采集（直接调 CLI）：销量榜 → 新品榜 →（缺额时 `--include-hot`）热推榜 → 按商品 ID 去重，保留各榜排名与统计窗口；`--target` 自动选 speed/full |
 | `scripts/screen_listing_signals.py` | 赠品/占位链接筛查：硬排除 + 三条软信号 + 判定；内置 `--self-test` |
 | `scripts/classify_candidates.py` | 按默认门槛做确定性判定、30 天例外、近似重复标记与正式/观察混合选品；`--rank-mode auto`（默认）按来源榜分流——销量榜/热推榜走 7 天规则、新品榜走 6.5 的 3 天专项规则，输出 `rule_mode` / `window_label` |
 | `scripts/fastmoss_detail.ps1` | 批量详情核验：评分、商品卡占比、近 7 天每日销量 |
-| `scripts/fastmoss_detail_fast.py` | 旧通道（bsk）详情核验快速版：每品 1 次导航 + 1 次页面内 evaluate |
+| `scripts/fastmoss_detail_fast.py` | bsk 详情核验快速版：每品 1 次导航 + 1 次页面内 evaluate |
 | `scripts/fastmoss_gallery_images.ps1` | 提取商品图集，用于挑种子图 |
-| `scripts/imgsearch_ego.py` | **ego 版以图搜款（当前通道）**：调 `ego_1688_imgsearch.mjs`，上传种子图抓 cards，输出 ndjson |
-| `scripts/offer_ego.py` | **ego 版 offer 核验（当前通道）**：调 `ego_1688_offer.mjs`，输出 `offer_details.json` |
-| `scripts/ego_1688_imgsearch.mjs` / `scripts/ego_1688_offer.mjs` | ego 页面动作模块（上传、点搜索、抓卡片/详情） |
-| `scripts/alisold_image_search.ps1` | 旧通道（bsk 插件）以图搜款批量提种子图并抓 AliSold 候选 |
+| `scripts/imgsearch_ego.py` | 以图搜款统一入口（`--driver bsk`）：上传种子图、点「搜索图片」、抓 cards，输出 ndjson |
+| `scripts/offer_ego.py` | offer 详情核验入口（`--driver bsk`，底层 `bsk_offer_collect.py`），输出 `offer_details.json` |
+| `scripts/alisold_image_search.ps1` | 备用：以图搜款批量提种子图并抓 AliSold 候选（插件通道，非默认） |
 | `scripts/alisold_seed_search.ps1` | 首图返回错误品类时换同 listing 其他主图重试，输出 C 级候选 |
 | `scripts/1688_keyword_search.ps1` | `charset=utf8` 标题补搜，输出 C 级候选且明确未打开详情 |
 | `scripts/verify_1688_offers.ps1` | 打开 1688 offer 详情页，取标题/价格/MOQ/供应商并写 `detail_opened/evidence_grade` |
@@ -600,7 +595,7 @@ python scripts/build_selection_workbook.py selection.json --offers verified_1688
 | `scripts/build_selection_workbook.py` | 按固定 27 列 schema 生成 XLSX，并强制待核验/未匹配行留空分数；`--watermark <接收人>` 写入标题行/表尾/页眉页脚/文档属性，用于追溯外流 |
 | `scripts/validate_selection_workbook.py` | 导出前后校验 XLSX 结构与分数等级一致性 |
 
-默认用 `scripts/build_selection_workbook.py` 从结构化 JSON 生成工作簿，不把商品数据或日期写死在临时脚本里；它负责固定列序、超链接、分数等级一致性，以及 `待核验/未匹配` 的空白分数。需要额外视觉复核时再用 artifact-tool 渲染预览。给其他 Agent 或机器安装时见同目录 `INSTALL.md`。
+默认用 `scripts/build_selection_workbook.py` 从结构化 JSON 生成工作簿，不把商品数据或日期写死在临时脚本里；它负责固定列序、超链接、分数等级一致性，以及 `待核验/未匹配` 的空白分数。需要额外视觉复核时可用任意表格预览工具打开核对。
 
 ## 十一、前置依赖
 
@@ -609,10 +604,9 @@ python scripts/build_selection_workbook.py selection.json --offers verified_1688
 | `browser-skill` | 控制 BrowserSkill 扩展当前接管的现有浏览器会话 | 必需，见 https://github.com/Tencent/BrowserSkill ，含 CLI 与浏览器扩展 |
 | `bsk` CLI | BrowserSkill 命令行 | 必需，脚本从 PATH 或 `$env:LOCALAPPDATA\.local\bin\bsk.exe` 查找，可用 `-Bsk` 指定 |
 | FastMoss 账号 | 读取商品数据 | 必需，须在 BrowserSkill 当前接管的浏览器中已登录并完成滑块验证 |
-| 1688 网页以图搜款（ego 通道） | 按图片匹配 1688 货源 | 2026-10-30 起改用 ego 打开 `search.1688.com/youyuan/index.htm?tab=imageSearch` 直传图片，**不再依赖 bsk 插件**；需登录 1688 |
-| ego-browser | 全部浏览器动作 | 空间名固定 `workbuddy`；脚本输出走 stdout，用 `ego-browser nodejs < file.mjs` 或 heredoc 执行 |
+| 1688 网页以图搜款（bsk 通道） | 按图片匹配 1688 货源 | 用 bsk 打开 `air.1688.com/kapp/1688-search/pc-image-search/?tab=imageSearch` 直传图片，上传后必须再点「搜索图片」；需登录 1688 |
 | Python + openpyxl | 表格生成与校验 | 运行 `scripts/build_selection_workbook.py` 与 `scripts/validate_selection_workbook.py` |
-| Python 解释器选择 | 避免 `No module named openpyxl` | 2026-10-30 实测：本机 `python` / `python3` 是 3.13.14（**无 openpyxl**），`py` 是 3.14.0（有）。出表与校验一律用 `py`，或先给 3.13 装 openpyxl |
+| Python 解释器选择 | 避免 `No module named openpyxl` | 先确认哪个解释器装了 openpyxl（`py -c "import openpyxl"`）；出表与校验统一用能跑通的那个，Windows 上通常是 `py` |
 
 ## 十二、已知坑
 
@@ -635,8 +629,7 @@ python scripts/build_selection_workbook.py selection.json --offers verified_1688
 - **只按参数打分必然虚高（2026-12-07 图核实证）**：17 个 A/A- 货源逐件比对主图后，5 项必须改级——`#1` 卡图是尺寸示意图（A-→B+）、`#17` 1688 只供手表无钱包/古龙水（B→B-）、`#18` 单件计价非 8 件套（A-→B+）；反向也出现过误杀——`#6` 机翻标题写着 Headwear，实为同款婴儿护头枕（B→B+）、`#20` 同品牌 NIBOSI（B→A-）。结论：**图核不是可选项**，见 8.3.1。
 - **「套装 ↔ 单件」是最容易漏的结构差异**：1688 大量爆款链接按单件/单只计价（1 件起批、颜色即 SKU），而 TikTok 侧卖的是 3 件套/8 件套/4 条装。报价前必须换算「目标套装 = 几件 × 单价」，并在备注里写出换算过程，否则毛利算错。缺组件时不得按「近似同款」给 A/A-。
 - **「近 7 天」点数取决于出数时间**：凌晨（平台当日未结算）只返回 **6 个完成日**，白天补齐后返回 7 个。出表 schema 与校验器要求 **7 个日期列**，所以**不要在凌晨出表**——等白天重跑详情，或用 28 天窗口补最后一天并标注口径。
-- **ego 的 `console.log` 不走 util.format**：`console.log("%d/%d", a, b)` 会原样打印格式串，必须字符串拼接。
-- **抓接口必须用 CDP 早期注入**：`Page.addScriptToEvaluateOnNewDocument` 在文档创建前装钩子，翻页整页重载也不丢；加载后 `page.evaluate` 注入，翻页一次就失效（表现为只采到第 1 页 / 详情 `no-d_type7`）。
+- **bsk 侧取数不是注入钩子**：`bsk network` 不返回响应体，数据一律在页面内 `fetch(..., {credentials:'include'})` 取同源接口；改版后先 `--probe` 落盘核对字段，不要靠猜测。
 - **速度取决于外部状态**：不能把某次运行的秒数写成保证值；记录本次实际页数、候选数、详情成功率和阻塞点，才能判断后续是否值得扩大预算。
 - **手拼 JS 传参易出错**：JS 里的双引号和换行会被原生 exe 的 argv 解析炸开，统一用反引号、压成一行，或写进 Python 驱动文件。
 

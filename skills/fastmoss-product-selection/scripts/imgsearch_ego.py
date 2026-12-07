@@ -37,8 +37,7 @@ def main():
     ap.add_argument("--out", default="D:/codex/TK分析/_work/1688_ego.ndjson")
     ap.add_argument("--gap-ms", type=int, default=12000, help="品间间隔；1688 连续图搜极易触发滑块，实测 3 秒间隔两次就被拦，建议 >=12 秒")
     ap.add_argument("--timeout", type=int, default=7200)
-    ap.add_argument("--space-id", type=int, default=None, help="显式覆盖 ego TaskSpace；默认使用 workbuddy")
-    ap.add_argument("--driver", default="ego", choices=["ego", "bsk"], help="浏览器驱动：ego（内部默认）或 bsk（学员环境）")
+    ap.add_argument("--driver", default="bsk", choices=["bsk"], help="浏览器驱动（本副本只支持 bsk）")
     ap.add_argument("--browser", default="", help="bsk 用：指定 browser id 或 label；留空用唯一已连接的浏览器")
     args = ap.parse_args()
 
