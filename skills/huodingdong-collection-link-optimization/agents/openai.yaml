@@ -1,0 +1,7 @@
+interface:
+  display_name: "货叮咚采集箱链接优化"
+  short_description: "核对1688货源、价格重量、英文文案与图片"
+  default_prompt: "Use $huodingdong-collect-box-optimization to optimize the selected Huodingdong collection-box product and verify the saved result."
+
+policy:
+  allow_implicit_invocation: true
