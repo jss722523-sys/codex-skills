@@ -8,7 +8,7 @@ TikTok Shop 运营与商品上架相关的 Codex 技能合集。每个技能是�
 | --- | --- | --- |
 | **货叮咚采集箱链接优化** | 把 1688 采集来的商品改造成可直接上架的状态：回源核价、SKU 级重量体积、标题重写、中译英文案、图片本地化与删除非产品图。字段轮 + 图片轮，两份证据读回通过才打红旗。 | [`skills/huodingdong-collection-link-optimization/`](skills/huodingdong-collection-link-optimization/) |
 | **TikTok Shop 店铺数据分析** | 店铺经营分析的判定规则与口径：先锁口径再做漏斗诊断、商品卡五池分层与广告去留、GMV Max 诊断、素材与商品页分析、政策核验与固定输出规范。 | [`skills/tk-store-operations-skill/`](skills/tk-store-operations-skill/) |
-| **FastMoss 选品 × 1688 货源匹配** | 用 FastMoss 榜单做 TikTok Shop 选品并匹配 1688 货源：默认准入指标、赠品/占位链接排除、A–D 证据分级、1688 七维 100 分同款评分、榜单分层与 27 列合并表输出规范。 | [`skills/fastmoss-product-selection/`](skills/fastmoss-product-selection/) |
+| **FastMoss 选品 × 1688 货源匹配** | 用 FastMoss 榜单做 TikTok Shop 选品并匹配 1688 货源：默认准入指标、赠品/占位链接排除、A–D 证据分级、1688 七维加权同款评分（权重与分档由使用者自定）、榜单分层与 27 列合并表输出规范。 | [`skills/fastmoss-product-selection/`](skills/fastmoss-product-selection/) |
 
 每个目录内的 `README.md` 是该技能的详细介绍，`SKILL.md` 是正文。
 
