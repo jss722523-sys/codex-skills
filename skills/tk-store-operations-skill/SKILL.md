@@ -1,3 +1,8 @@
+---
+name: tk-store-operations-skill
+description: TikTok Shop 店铺经营分析技能：先锁口径，再做漏斗诊断、商品卡五池分层与广告去留、GMV Max 诊断、素材与商品页分析、政策核验与固定输出规范。只做分析与草拟，不做任何账户写入。
+---
+
 # TikTok Shop 店铺数据分析 SKILL（总结版）
 
 > 本文件是店铺数据分析技能的浓缩版：保留全部判定规则与口径，略去展开说明。完整版由主文件与六份参考文件构成（数据诊断与投放决策、广告指标速查表、素材与商品页数据分析、日常经营模块、优先级评分与执行队列、店铺参数卡模板）。
@@ -112,3 +117,16 @@ CTR = 总点击 ÷ 总曝光
 费率、税务、履约、资格、类目、活动与广告规则按站点、店铺主体与日期变化，结论前实时核验。证据优先级：①对应店铺 Seller Center 与站内通知；②对应站点 TikTok Shop Academy/帮助中心；③TikTok 官方广告帮助中心或公告；④当地政府或监管机构；⑤第三方工具、课程与论坛（只作线索）。后台实际状态与公开规则冲突时，以后台控制风险并建议工单确认。
 
 技能维护：各参考文件引用的平台机制、字段定义与费率口径，遇平台大改版或最长每季度复核一次，复核日期记在对应文件头部；发现冲突先更新引用，再用该文件出结论。
+
+## 参考文件索引
+
+本文件是浓缩版；展开的判定细节、字段与算法见同目录 `references/`：
+
+| 参考文件 | 内容 |
+| --- | --- |
+| `references/data-diagnosis.md` | 数据诊断与投放决策（导出清洗、漏斗、商品卡、广告与利润诊断） |
+| `references/ad-metrics-cheatsheet.md` | 广告指标速查表（定义、公式、保本线与常见口径误区；原始表 `references/ad-metrics-cheatsheet.xlsx`） |
+| `references/creative-analysis.md` | 素材与商品页数据分析 |
+| `references/daily-operations.md` | 日常经营模块（选品、定价、内容、达人、履约、店铺健康） |
+| `references/priority-scoring.md` | 优先级评分与执行队列 |
+| `references/store-parameter-card-template.md` | 店铺参数卡模板 |
